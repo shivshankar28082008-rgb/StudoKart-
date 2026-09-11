@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 450" width="100%" height="100%">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f8f7ff"/>
+      <stop offset="100%" stop-color="#ede9fe"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="450" fill="url(#bg)"/>
+  <g transform="translate(300, 200)" text-anchor="middle">
+    <!-- Camera/Image Icon -->
+    <rect x="-40" y="-30" width="80" height="60" rx="12" fill="none" stroke="#7752fe" stroke-width="4" stroke-opacity="0.5"/>
+    <circle cx="0" cy="0" r="16" fill="none" stroke="#7752fe" stroke-width="4" stroke-opacity="0.5"/>
+    <circle cx="24" cy="-14" r="4" fill="#7752fe" fill-opacity="0.5"/>
+    <!-- Label -->
+    <text y="65" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="16" font-weight="700" fill="#6d28d9">
+      StudoKart Product Image
+    </text>
+    <text y="88" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="500" fill="#8b5cf6">
+      Campus Marketplace
+    </text>
+  </g>
+</svg>

@@ -1,0 +1,6 @@
+{
+  "name": "StudoKart",
+  "description": "Campus student-to-student marketplace for buying and selling essentials with buy requests, campus meetup scheduling, chat, reviews, reports, and admin moderation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
