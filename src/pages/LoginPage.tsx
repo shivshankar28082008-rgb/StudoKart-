@@ -7,11 +7,25 @@ interface LoginPageProps {
 }
 
 export const LoginPage: React.FC<LoginPageProps> = ({ setCurrentTab }) => {
-  const { login } = useAuth();
+  const { login, switchDemoUser } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [demoLoading, setDemoLoading] = useState(false);
+
+  const handleDemoLogin = async () => {
+    setDemoLoading(true);
+    setError(null);
+    try {
+      await switchDemoUser("aarav");
+      setCurrentTab("browse");
+    } catch (err: any) {
+      setError(err.message || "Demo login is temporarily unavailable. Please try again.");
+    } finally {
+      setDemoLoading(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -90,6 +104,25 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setCurrentTab }) => {
             <span>{loading ? "Logging in..." : "Login to Student Account"}</span>
           </button>
         </form>
+
+        <div className="relative flex items-center gap-3">
+          <div className="h-px flex-1 bg-slate-200" />
+          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">or try the demo</span>
+          <div className="h-px flex-1 bg-slate-200" />
+        </div>
+
+        <button
+          type="button"
+          onClick={handleDemoLogin}
+          disabled={loading || demoLoading}
+          className="w-full py-3 bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white font-black rounded-xl flex items-center justify-center gap-2 transition cursor-pointer"
+        >
+          <LogIn className="w-4 h-4" />
+          <span>{demoLoading ? "Opening demo account..." : "Continue with Demo Student"}</span>
+        </button>
+        <p className="text-[10px] text-center text-slate-500">
+          Explore StudoKart instantly with a sample student account. No password required.
+        </p>
 
         <div className="text-center pt-2">
           <p className="text-xs text-slate-500">
