@@ -6,6 +6,17 @@ interface LoginPageProps {
   setCurrentTab: (tab: string, param?: string) => void;
 }
 
+const DEMO_STUDENTS: Array<{
+  role: "aarav" | "priya" | "rahul";
+  name: string;
+  hostel: string;
+  initials: string;
+}> = [
+  { role: "aarav", name: "Aarav Sharma", hostel: "A Block Hostel", initials: "AS" },
+  { role: "priya", name: "Priya Patel", hostel: "B Block Hostel", initials: "PP" },
+  { role: "rahul", name: "Rahul M.", hostel: "A Block Hostel", initials: "RM" },
+];
+
 const GoogleIcon = () => (
   <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
     <path
@@ -28,12 +39,13 @@ const GoogleIcon = () => (
 );
 
 export const LoginPage: React.FC<LoginPageProps> = ({ setCurrentTab }) => {
-  const { login, loginWithGoogle, sendPasswordReset } = useAuth();
+  const { login, loginWithGoogle, sendPasswordReset, switchDemoUser } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [resetLoading, setResetLoading] = useState(false);
+  const [demoLoadingRole, setDemoLoadingRole] = useState<"aarav" | "priya" | "rahul" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
 
@@ -83,7 +95,22 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setCurrentTab }) => {
     }
   };
 
-  const isBusy = loading || googleLoading || resetLoading;
+  const handleDemoLogin = async (role: "aarav" | "priya" | "rahul") => {
+    setDemoLoadingRole(role);
+    setError(null);
+    setInfoMessage(null);
+
+    try {
+      await switchDemoUser(role);
+      setCurrentTab("browse");
+    } catch (err: any) {
+      setError(err.message || "Demo login failed. Please try again.");
+    } finally {
+      setDemoLoadingRole(null);
+    }
+  };
+
+  const isBusy = loading || googleLoading || resetLoading || demoLoadingRole !== null;
 
   return (
     <div className="max-w-md mx-auto my-12 py-6 space-y-6">
@@ -190,6 +217,50 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setCurrentTab }) => {
             <span>{loading ? "Logging in..." : "Login to Student Account"}</span>
           </button>
         </form>
+
+        {/* One-Click Demo Student Login */}
+        <div className="space-y-3 pt-1">
+          <div className="relative flex items-center">
+            <div className="flex-grow border-t border-slate-200" />
+            <span className="shrink-0 mx-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              quick demo login
+            </span>
+            <div className="flex-grow border-t border-slate-200" />
+          </div>
+
+          <div className="grid grid-cols-1 gap-2">
+            {DEMO_STUDENTS.map((demo) => {
+              const isLoadingThis = demoLoadingRole === demo.role;
+              return (
+                <button
+                  key={demo.role}
+                  id={`demo-login-${demo.role}-btn`}
+                  type="button"
+                  onClick={() => handleDemoLogin(demo.role)}
+                  disabled={isBusy}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#e8e3fc] bg-[#faf8ff] hover:bg-[#7752fe]/10 hover:border-[#7752fe]/40 disabled:opacity-50 flex items-center justify-between text-left transition cursor-pointer"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-8 h-8 rounded-full bg-[#7752fe]/15 text-[#7752fe] text-xs font-black flex items-center justify-center">
+                      {demo.initials}
+                    </div>
+                    <div>
+                      <div className="text-xs font-bold text-slate-800 leading-tight">
+                        {demo.name}
+                      </div>
+                      <div className="text-[10px] font-medium text-slate-500">
+                        Demo Student • {demo.hostel}
+                      </div>
+                    </div>
+                  </div>
+                  <span className="text-[11px] font-bold text-[#7752fe]">
+                    {isLoadingThis ? "Signing in..." : "Login →"}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
         <div className="text-center pt-2">
           <p className="text-xs text-slate-500">

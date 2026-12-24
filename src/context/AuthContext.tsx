@@ -51,7 +51,7 @@ interface AuthContextType {
     bio?: string;
   }) => Promise<void>;
   logout: () => Promise<void>;
-  switchDemoUser: (role: "aarav" | "priya" | "rahul" | "admin") => Promise<void>;
+  switchDemoUser: (role: "aarav" | "priya" | "rahul") => Promise<void>;
   refreshUser: () => Promise<void>;
   refreshNotifications: () => Promise<void>;
   fetchUnreadCount: () => Promise<void>;
@@ -415,14 +415,76 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     setUnreadNotifications(0);
   };
 
-  const switchDemoUser = async (role: "aarav" | "priya" | "rahul" | "admin") => {
-    const data = await apiRequest<{ token: string; user: User }>("/auth/switch-demo", {
-      method: "POST",
-      body: { role },
-    });
-    setToken(data.token);
-    setUser(data.user);
-    await Promise.all([refreshNotifications(), refreshFavorites()]);
+  const switchDemoUser = async (role: "aarav" | "priya" | "rahul") => {
+    try {
+      const data = await apiRequest<{ token: string; user: User }>("/auth/switch-demo", {
+        method: "POST",
+        body: { role },
+      });
+      setToken(data.token);
+      setUser(data.user);
+      await Promise.all([refreshNotifications(), refreshFavorites()]);
+    } catch (err: any) {
+      // Static hosting fallback (Vercel / GitHub Pages without Node backend)
+      const fallbackProfiles: Record<"aarav" | "priya" | "rahul", User> = {
+        aarav: {
+          id: 2,
+          name: "Aarav Sharma",
+          email: "aarav@student.edu",
+          phone: "",
+          bio: "",
+          campus: "Bharatiya Institute of Technology",
+          hostel: "A Block Hostel",
+          studentId: "BIT2023001",
+          rating: null,
+          ratingCount: 0,
+          initials: "AS",
+          avatarInitials: "AS",
+          isAdmin: false,
+          isBlocked: false,
+          createdAt: new Date().toISOString(),
+        },
+        priya: {
+          id: 4,
+          name: "Priya Patel",
+          email: "priya@student.edu",
+          phone: "",
+          bio: "",
+          campus: "Bharatiya Institute of Technology",
+          hostel: "B Block Hostel",
+          studentId: "BIT2023003",
+          rating: null,
+          ratingCount: 0,
+          initials: "PP",
+          avatarInitials: "PP",
+          isAdmin: false,
+          isBlocked: false,
+          createdAt: new Date().toISOString(),
+        },
+        rahul: {
+          id: 3,
+          name: "Rahul M.",
+          email: "rahul@student.edu",
+          phone: "",
+          bio: "",
+          campus: "Bharatiya Institute of Technology",
+          hostel: "A Block Hostel",
+          studentId: "BIT2023002",
+          rating: null,
+          ratingCount: 0,
+          initials: "RM",
+          avatarInitials: "RM",
+          isAdmin: false,
+          isBlocked: false,
+          createdAt: new Date().toISOString(),
+        },
+      };
+      console.warn("Demo backend unavailable, using preview student profile:", err?.message || err);
+      removeToken();
+      setUser(fallbackProfiles[role]);
+      setFavoriteIds(new Set());
+      setUnreadNotifications(0);
+    }
   };
 
   const toggleFavorite = async (productId: number): Promise<boolean> => {
