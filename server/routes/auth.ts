@@ -148,28 +148,30 @@ router.get("/users/:id", (req: Request, res: Response) => {
 
 // POST /api/auth/switch-demo (Quick role switch for testing)
 router.post("/switch-demo", (req: Request, res: Response) => {
-  const { role } = req.body; // 'aarav' | 'priya' | 'rahul' | 'admin'
-  let targetUser: UserRow | undefined;
+  const role = String(req.body?.role || "aarav");
+  const demoEmails: Record<string, string> = {
+    aarav: "aarav@student.edu",
+    priya: "priya@student.edu",
+    rahul: "rahul@student.edu",
+  };
 
-  if (role === "admin") {
-    targetUser = db.data.users.find((u) => u.is_admin === 1);
-  } else if (role === "priya") {
-    targetUser = db.data.users.find((u) => u.email === "priya@student.edu");
-  } else if (role === "rahul") {
-    targetUser = db.data.users.find((u) => u.email === "rahul@student.edu");
-  } else {
-    targetUser = db.data.users.find((u) => u.email === "aarav@student.edu");
+  const email = demoEmails[role];
+  if (!email) {
+    return res.status(400).json({ error: "Only demo student accounts are available." });
   }
 
+  const targetUser = db.data.users.find(
+    (u) => u.email.toLowerCase() === email && u.is_admin !== 1 && u.is_blocked !== 1
+  );
   if (!targetUser) {
-    targetUser = db.data.users[0];
+    return res.status(503).json({ error: "Demo student account is not available on this server yet." });
   }
 
   const token = signToken(targetUser);
-  res.json({
+  return res.json({
     token,
     user: toPublicUser(targetUser),
-    message: `Switched active session to ${targetUser.name}`,
+    message: `Signed in as demo student ${targetUser.name}`,
   });
 });
 
