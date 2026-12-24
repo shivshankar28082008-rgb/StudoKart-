@@ -38,6 +38,8 @@ jobs:
         run: npm install --no-audit --no-fund
 
       - name: Build
+        env:
+          VITE_BASE_PATH: /StudoKart-/
         run: npm run build
 
       - name: Setup Pages
