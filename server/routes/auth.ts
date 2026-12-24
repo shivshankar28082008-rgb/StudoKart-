@@ -1,11 +1,16 @@
 import { Router, Request, Response } from "express";
+import crypto from "crypto";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { db, UserRow } from "../db";
-import { requireAuth, AuthenticatedRequest } from "../middleware/auth";
+import {
+  JWT_SECRET,
+  requireAuth,
+  verifyFirebaseIdToken,
+  AuthenticatedRequest,
+} from "../middleware/auth";
 
 const router = Router();
-const JWT_SECRET = process.env.JWT_SECRET || "studokart_super_secret_jwt_key_2026";
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || "7d";
 
 export function toPublicUser(user: UserRow) {
@@ -30,19 +35,120 @@ export function toPublicUser(user: UserRow) {
 
 export function signToken(user: UserRow): string {
   return (jwt.sign as any)({ sub: user.id, email: user.email }, JWT_SECRET, {
-    expiresIn: "7d",
+    expiresIn: JWT_EXPIRES_IN,
   });
 }
 
 function getInitials(name: string): string {
-  return name
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0].toUpperCase())
-    .join("");
+  return (
+    name
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0].toUpperCase())
+      .join("") || "S"
+  );
 }
+
+// POST /api/auth/firebase — Verify Firebase ID token and issue backend session JWT
+router.post("/firebase", async (req: Request, res: Response) => {
+  const idToken = String(req.body?.idToken || "").trim();
+  if (!idToken) {
+    return res.status(400).json({ error: "Firebase ID token is required." });
+  }
+
+  try {
+    const verified = await verifyFirebaseIdToken(idToken);
+    const cleanEmail = verified.email.toLowerCase();
+
+    let user = db.data.users.find(
+      (u) =>
+        (u.firebase_uid && u.firebase_uid === verified.uid) ||
+        u.email.toLowerCase() === cleanEmail
+    );
+
+    const requestedName = String(req.body?.fullName || req.body?.name || "").trim();
+    const requestedPhone = String(req.body?.phone || "").trim();
+    const requestedStudentId = String(req.body?.studentId || "").trim();
+    const requestedCampus = String(req.body?.campus || "").trim();
+    const requestedHostel = String(req.body?.hostel || "").trim();
+
+    if (!user) {
+      const displayName =
+        requestedName || verified.name || cleanEmail.split("@")[0] || "Student";
+      const randomPasswordHash = bcrypt.hashSync(
+        crypto.randomBytes(24).toString("hex"),
+        10
+      );
+
+      user = {
+        id: db.data.nextIds.users++,
+        name: displayName,
+        email: cleanEmail,
+        password_hash: randomPasswordHash,
+        phone: requestedPhone,
+        bio: "",
+        campus: requestedCampus || "Main Engineering Campus",
+        hostel: requestedHostel || "Campus Hostel",
+        student_id: requestedStudentId || `STU-${verified.uid.slice(0, 6).toUpperCase()}`,
+        rating: null,
+        rating_count: 0,
+        avatar_initials: getInitials(displayName),
+        is_admin: 0,
+        is_blocked: 0,
+        firebase_uid: verified.uid,
+        created_at: new Date().toISOString(),
+      };
+
+      db.data.users.push(user);
+      db.save();
+    } else {
+      let updated = false;
+      if (!user.firebase_uid) {
+        user.firebase_uid = verified.uid;
+        updated = true;
+      }
+      if (requestedName && user.name === cleanEmail.split("@")[0]) {
+        user.name = requestedName;
+        user.avatar_initials = getInitials(requestedName);
+        updated = true;
+      }
+      if (requestedPhone && !user.phone) {
+        user.phone = requestedPhone;
+        updated = true;
+      }
+      if (requestedCampus && !user.campus) {
+        user.campus = requestedCampus;
+        updated = true;
+      }
+      if (requestedHostel && !user.hostel) {
+        user.hostel = requestedHostel;
+        updated = true;
+      }
+      if (updated) {
+        db.save();
+      }
+    }
+
+    if (user.is_blocked) {
+      return res
+        .status(403)
+        .json({ error: "This student account is currently blocked by administration." });
+    }
+
+    const token = signToken(user);
+    return res.json({
+      token,
+      user: toPublicUser(user),
+    });
+  } catch (err: any) {
+    console.error("Firebase token verification failed:", err?.message || err);
+    return res.status(401).json({
+      error: "Unable to verify Firebase login session. Please sign in again.",
+    });
+  }
+});
 
 // POST /api/auth/register
 router.post("/register", (req: Request, res: Response) => {
@@ -86,7 +192,7 @@ router.post("/register", (req: Request, res: Response) => {
     rating: null, // New seller shows "No reviews yet"
     rating_count: 0,
     avatar_initials: getInitials(name),
-    is_admin: cleanEmail.includes("admin") ? 1 : 0,
+    is_admin: 0,
     is_blocked: 0,
     created_at: new Date().toISOString(),
   };

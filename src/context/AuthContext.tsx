@@ -1,6 +1,27 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import React, { createContext, useContext, useState, useEffect, useRef, ReactNode } from "react";
+import {
+  User as FirebaseUser,
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  signInWithPopup,
+  signOut,
+  updateProfile as updateFirebaseProfile,
+  sendPasswordResetEmail,
+} from "firebase/auth";
+import { auth, googleProvider, FIREBASE_PROJECT_ID } from "../firebase";
+import { syncProfileToFirestore } from "../lib/firestore";
 import { User } from "../types";
 import { apiRequest, getToken, setToken, removeToken } from "../services/api";
+
+interface ExtraProfileData {
+  fullName?: string;
+  name?: string;
+  phone?: string;
+  studentId?: string;
+  campus?: string;
+  hostel?: string;
+}
 
 interface AuthContextType {
   user: User | null;
@@ -10,6 +31,8 @@ interface AuthContextType {
   favoriteIds: Set<number>;
   favorites: number[];
   login: (email: string, password: string) => Promise<void>;
+  loginWithGoogle: () => Promise<void>;
+  sendPasswordReset: (email: string) => Promise<void>;
   register: (data: {
     fullName?: string;
     name?: string;
@@ -27,7 +50,7 @@ interface AuthContextType {
     hostel?: string;
     bio?: string;
   }) => Promise<void>;
-  logout: () => void;
+  logout: () => Promise<void>;
   switchDemoUser: (role: "aarav" | "priya" | "rahul" | "admin") => Promise<void>;
   refreshUser: () => Promise<void>;
   refreshNotifications: () => Promise<void>;
@@ -39,30 +62,84 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+function getInitials(name: string): string {
+  return (
+    name
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0].toUpperCase())
+      .join("") || "S"
+  );
+}
+
+function buildFallbackUserFromFirebase(fbUser: FirebaseUser, extra?: ExtraProfileData): User {
+  const email = fbUser.email || "";
+  const displayName =
+    extra?.fullName ||
+    extra?.name ||
+    fbUser.displayName ||
+    email.split("@")[0] ||
+    "Student";
+  const initials = getInitials(displayName);
+  return {
+    id: 0,
+    name: displayName,
+    email,
+    phone: extra?.phone || "",
+    bio: "",
+    campus: extra?.campus || "Main Engineering Campus",
+    hostel: extra?.hostel || "Campus Hostel",
+    studentId: extra?.studentId || `STU-${fbUser.uid.slice(0, 6).toUpperCase()}`,
+    rating: null,
+    ratingCount: 0,
+    initials,
+    avatarInitials: initials,
+    isAdmin: false,
+    isBlocked: false,
+    createdAt: fbUser.metadata.creationTime || new Date().toISOString(),
+  };
+}
+
+export function getFriendlyAuthError(err: any): string {
+  const code = String(err?.code || "");
+  switch (code) {
+    case "auth/invalid-credential":
+    case "auth/wrong-password":
+    case "auth/user-not-found":
+      return "Invalid email or password. Please check your credentials or register a new account.";
+    case "auth/invalid-email":
+      return "Please enter a valid email address.";
+    case "auth/email-already-in-use":
+      return "An account with this email already exists. Please login instead.";
+    case "auth/weak-password":
+      return "Password must be at least 6 characters long.";
+    case "auth/too-many-requests":
+      return "Too many login attempts. Please wait a moment and try again.";
+    case "auth/popup-closed-by-user":
+      return "Google sign-in popup was closed before finishing. Please try again.";
+    case "auth/cancelled-popup-request":
+      return "Sign-in request was cancelled. Please try again.";
+    case "auth/popup-blocked":
+      return "Popup was blocked by your browser. Please allow popups for this site and try again.";
+    case "auth/unauthorized-domain":
+      return `This domain (${window.location.hostname}) is not authorized in Firebase Console. Add it under Authentication → Settings → Authorized domains in project ${FIREBASE_PROJECT_ID}.`;
+    case "auth/operation-not-allowed":
+      return `This sign-in method is not enabled in Firebase Console (project ${FIREBASE_PROJECT_ID}). Please enable it under Authentication → Sign-in method.`;
+    case "auth/network-request-failed":
+      return "Network error while contacting Firebase. Please check your internet connection.";
+    default:
+      return err?.message || "Authentication failed. Please try again.";
+  }
+}
+
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [unreadNotifications, setUnreadNotifications] = useState(0);
   const [favoriteIds, setFavoriteIds] = useState<Set<number>>(new Set());
-
-  const refreshUser = async () => {
-    const token = getToken();
-    if (!token) {
-      setUser(null);
-      setLoading(false);
-      return;
-    }
-    try {
-      const data = await apiRequest<{ user: User }>("/auth/me");
-      setUser(data.user);
-    } catch (err) {
-      console.warn("Session expired or invalid, clearing token");
-      removeToken();
-      setUser(null);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const skipNextAuthSyncRef = useRef(false);
 
   const refreshNotifications = async () => {
     if (!getToken()) {
@@ -72,8 +149,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     try {
       const data = await apiRequest<{ unreadCount: number }>("/notifications");
       setUnreadNotifications(data.unreadCount || 0);
-    } catch (err) {
-      // Ignore
+    } catch {
+      // Ignore when offline or unauthenticated
     }
   };
 
@@ -85,26 +162,172 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     try {
       const data = await apiRequest<{ favoriteIds: number[] }>("/favorites");
       setFavoriteIds(new Set(data.favoriteIds || []));
-    } catch (err) {
-      // Ignore
+    } catch {
+      // Ignore when offline or unauthenticated
+    }
+  };
+
+  const syncFirebaseUserWithBackend = async (
+    fbUser: FirebaseUser,
+    extra?: ExtraProfileData
+  ) => {
+    const idToken = await fbUser.getIdToken();
+    try {
+      const data = await apiRequest<{ token: string; user: User }>("/auth/firebase", {
+        method: "POST",
+        body: {
+          idToken,
+          ...(extra || {}),
+        },
+      });
+      setToken(data.token);
+      setUser(data.user);
+      syncProfileToFirestore(fbUser, extra).catch(() => {});
+      await Promise.all([refreshNotifications(), refreshFavorites()]);
+    } catch (err: any) {
+      // If the API returned an explicit account/auth error (e.g. blocked), surface it
+      const msg = String(err?.message || "");
+      if (msg.toLowerCase().includes("blocked")) {
+        signOut(auth).catch(() => {});
+        removeToken();
+        setUser(null);
+        throw err;
+      }
+      // Static hosting fallback (e.g. GitHub Pages / Hostinger without Node backend)
+      console.warn("Backend auth sync unavailable, using verified Firebase profile:", msg);
+      syncProfileToFirestore(fbUser, extra).catch(() => {});
+      setUser(buildFallbackUserFromFirebase(fbUser, extra));
+    }
+  };
+
+  const refreshUser = async () => {
+    const token = getToken();
+    if (!token) {
+      if (auth.currentUser) {
+        try {
+          await syncFirebaseUserWithBackend(auth.currentUser);
+        } catch {
+          setUser(null);
+        }
+      } else {
+        setUser(null);
+      }
+      setLoading(false);
+      return;
+    }
+    try {
+      const data = await apiRequest<{ user: User }>("/auth/me");
+      setUser(data.user);
+    } catch {
+      removeToken();
+      if (auth.currentUser) {
+        try {
+          await syncFirebaseUserWithBackend(auth.currentUser);
+        } catch {
+          setUser(null);
+        }
+      } else {
+        setUser(null);
+      }
+    } finally {
+      setLoading(false);
     }
   };
 
   useEffect(() => {
-    refreshUser().then(() => {
-      refreshNotifications();
-      refreshFavorites();
+    // Clear any legacy localStorage token left from before Firebase Auth integration
+    try {
+      localStorage.removeItem("studokart_token");
+    } catch {
+      // Ignore
+    }
+
+    const unsubscribe = onAuthStateChanged(auth, async (fbUser) => {
+      if (skipNextAuthSyncRef.current) {
+        skipNextAuthSyncRef.current = false;
+        setLoading(false);
+        return;
+      }
+
+      if (fbUser) {
+        try {
+          await syncFirebaseUserWithBackend(fbUser);
+        } catch {
+          setUser(null);
+        }
+      } else if (!getToken()) {
+        setUser(null);
+        setFavoriteIds(new Set());
+        setUnreadNotifications(0);
+      }
+      setLoading(false);
     });
+
+    return () => unsubscribe();
   }, []);
 
   const login = async (email: string, password: string) => {
-    const data = await apiRequest<{ token: string; user: User }>("/auth/login", {
-      method: "POST",
-      body: { email, password },
-    });
-    setToken(data.token);
-    setUser(data.user);
-    await Promise.all([refreshNotifications(), refreshFavorites()]);
+    const cleanEmail = email.trim();
+    skipNextAuthSyncRef.current = true;
+    try {
+      const credential = await signInWithEmailAndPassword(auth, cleanEmail, password);
+      await syncFirebaseUserWithBackend(credential.user);
+    } catch (fbErr: any) {
+      skipNextAuthSyncRef.current = false;
+      const code = String(fbErr?.code || "");
+      const canFallbackToBackend =
+        code === "auth/user-not-found" ||
+        code === "auth/invalid-credential" ||
+        code === "auth/operation-not-allowed";
+
+      if (canFallbackToBackend) {
+        try {
+          const data = await apiRequest<{ token: string; user: User }>("/auth/login", {
+            method: "POST",
+            body: { email: cleanEmail, password },
+          });
+          setToken(data.token);
+          setUser(data.user);
+          await Promise.all([refreshNotifications(), refreshFavorites()]);
+          return;
+        } catch (backendErr: any) {
+          // If backend explicitly says blocked, show that exact message
+          const backendMsg = String(backendErr?.message || "");
+          if (backendMsg.toLowerCase().includes("blocked")) {
+            throw backendErr;
+          }
+          if (code === "auth/operation-not-allowed") {
+            throw new Error(backendMsg || getFriendlyAuthError(fbErr));
+          }
+          throw new Error(getFriendlyAuthError(fbErr));
+        }
+      }
+
+      throw new Error(getFriendlyAuthError(fbErr));
+    }
+  };
+
+  const loginWithGoogle = async () => {
+    skipNextAuthSyncRef.current = true;
+    try {
+      const result = await signInWithPopup(auth, googleProvider);
+      await syncFirebaseUserWithBackend(result.user);
+    } catch (fbErr: any) {
+      skipNextAuthSyncRef.current = false;
+      throw new Error(getFriendlyAuthError(fbErr));
+    }
+  };
+
+  const sendPasswordReset = async (email: string) => {
+    const cleanEmail = email.trim();
+    if (!cleanEmail || !cleanEmail.includes("@")) {
+      throw new Error("Please enter your registered email address first.");
+    }
+    try {
+      await sendPasswordResetEmail(auth, cleanEmail);
+    } catch (fbErr: any) {
+      throw new Error(getFriendlyAuthError(fbErr));
+    }
   };
 
   const register = async (formData: {
@@ -127,13 +350,38 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       campus: formData.campus.trim(),
       hostel: formData.hostel.trim(),
     };
-    const data = await apiRequest<{ token: string; user: User }>("/auth/register", {
-      method: "POST",
-      body: payload,
-    });
-    setToken(data.token);
-    setUser(data.user);
-    await Promise.all([refreshNotifications(), refreshFavorites()]);
+
+    skipNextAuthSyncRef.current = true;
+    try {
+      const credential = await createUserWithEmailAndPassword(
+        auth,
+        payload.email,
+        payload.password
+      );
+      if (payload.fullName) {
+        await updateFirebaseProfile(credential.user, {
+          displayName: payload.fullName,
+        }).catch(() => {});
+      }
+      await syncFirebaseUserWithBackend(credential.user, payload);
+    } catch (fbErr: any) {
+      skipNextAuthSyncRef.current = false;
+      const code = String(fbErr?.code || "");
+
+      // If Email/Password isn't enabled yet in Firebase Console, fall back to backend registration
+      if (code === "auth/operation-not-allowed") {
+        const data = await apiRequest<{ token: string; user: User }>("/auth/register", {
+          method: "POST",
+          body: payload,
+        });
+        setToken(data.token);
+        setUser(data.user);
+        await Promise.all([refreshNotifications(), refreshFavorites()]);
+        return;
+      }
+
+      throw new Error(getFriendlyAuthError(fbErr));
+    }
   };
 
   const updateProfile = async (profileData: {
@@ -148,9 +396,19 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       body: profileData,
     });
     setUser(data.user);
+    if (profileData.name && auth.currentUser) {
+      updateFirebaseProfile(auth.currentUser, {
+        displayName: profileData.name,
+      }).catch(() => {});
+    }
   };
 
-  const logout = () => {
+  const logout = async () => {
+    try {
+      await signOut(auth);
+    } catch {
+      // Ignore Firebase signOut error if user only had a backend session
+    }
     removeToken();
     setUser(null);
     setFavoriteIds(new Set());
@@ -200,6 +458,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         favoriteIds,
         favorites: Array.from(favoriteIds),
         login,
+        loginWithGoogle,
+        sendPasswordReset,
         register,
         updateProfile,
         logout,

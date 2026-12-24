@@ -17,6 +17,7 @@ export interface UserRow {
   avatar_initials: string;
   is_admin: number;
   is_blocked: number;
+  firebase_uid?: string;
   created_at: string;
 }
 

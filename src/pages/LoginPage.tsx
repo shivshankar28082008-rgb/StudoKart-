@@ -1,36 +1,47 @@
 import React, { useState } from "react";
 import { useAuth } from "../context/AuthContext";
-import { LogIn, AlertCircle } from "lucide-react";
+import { LogIn, AlertCircle, CheckCircle2 } from "lucide-react";
 
 interface LoginPageProps {
   setCurrentTab: (tab: string, param?: string) => void;
 }
 
+const GoogleIcon = () => (
+  <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+    <path
+      fill="#4285F4"
+      d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"
+    />
+    <path
+      fill="#34A853"
+      d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"
+    />
+    <path
+      fill="#FBBC05"
+      d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"
+    />
+    <path
+      fill="#EA4335"
+      d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"
+    />
+  </svg>
+);
+
 export const LoginPage: React.FC<LoginPageProps> = ({ setCurrentTab }) => {
-  const { login, switchDemoUser } = useAuth();
+  const { login, loginWithGoogle, sendPasswordReset } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
+  const [resetLoading, setResetLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [demoLoading, setDemoLoading] = useState(false);
-
-  const handleDemoLogin = async () => {
-    setDemoLoading(true);
-    setError(null);
-    try {
-      await switchDemoUser("aarav");
-      setCurrentTab("browse");
-    } catch (err: any) {
-      setError(err.message || "Demo login is temporarily unavailable. Please try again.");
-    } finally {
-      setDemoLoading(false);
-    }
-  };
+  const [infoMessage, setInfoMessage] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError(null);
+    setInfoMessage(null);
 
     try {
       await login(email.trim(), password);
@@ -41,6 +52,38 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setCurrentTab }) => {
       setLoading(false);
     }
   };
+
+  const handleGoogleSignIn = async () => {
+    setGoogleLoading(true);
+    setError(null);
+    setInfoMessage(null);
+
+    try {
+      await loginWithGoogle();
+      setCurrentTab("browse");
+    } catch (err: any) {
+      setError(err.message || "Google sign-in failed. Please try again.");
+    } finally {
+      setGoogleLoading(false);
+    }
+  };
+
+  const handleForgotPassword = async () => {
+    setResetLoading(true);
+    setError(null);
+    setInfoMessage(null);
+
+    try {
+      await sendPasswordReset(email.trim());
+      setInfoMessage("Password reset link sent to your email. Please check your inbox.");
+    } catch (err: any) {
+      setError(err.message || "Could not send password reset email.");
+    } finally {
+      setResetLoading(false);
+    }
+  };
+
+  const isBusy = loading || googleLoading || resetLoading;
 
   return (
     <div className="max-w-md mx-auto my-12 py-6 space-y-6">
@@ -59,14 +102,46 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setCurrentTab }) => {
       </div>
 
       {error && (
-        <div className="p-3.5 bg-red-50 text-red-700 text-xs font-semibold rounded-2xl border border-red-200 flex items-start gap-2">
+        <div
+          id="login-error-alert"
+          className="p-3.5 bg-red-50 text-red-700 text-xs font-semibold rounded-2xl border border-red-200 flex items-start gap-2"
+        >
           <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
           <span>{error}</span>
         </div>
       )}
 
+      {infoMessage && (
+        <div
+          id="login-info-alert"
+          className="p-3.5 bg-emerald-50 text-emerald-700 text-xs font-semibold rounded-2xl border border-emerald-200 flex items-start gap-2"
+        >
+          <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+          <span>{infoMessage}</span>
+        </div>
+      )}
+
       {/* Login Card */}
       <div className="bg-white rounded-3xl border border-[#e8e3fc] p-6 sm:p-8 shadow-xs space-y-5">
+        <button
+          id="login-google-btn"
+          type="button"
+          onClick={handleGoogleSignIn}
+          disabled={isBusy}
+          className="w-full py-2.5 px-4 bg-white hover:bg-slate-50 disabled:opacity-50 text-slate-800 font-bold text-xs rounded-xl border border-slate-200 shadow-xs flex items-center justify-center gap-2.5 transition cursor-pointer"
+        >
+          <GoogleIcon />
+          <span>{googleLoading ? "Signing in with Google..." : "Continue with Google"}</span>
+        </button>
+
+        <div className="relative flex items-center">
+          <div className="flex-grow border-t border-slate-200" />
+          <span className="shrink-0 mx-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            or login with email
+          </span>
+          <div className="flex-grow border-t border-slate-200" />
+        </div>
+
         <form onSubmit={handleSubmit} className="space-y-4 text-xs">
           <div>
             <label className="block font-bold text-slate-700 mb-1">College Email / Username</label>
@@ -82,7 +157,18 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setCurrentTab }) => {
           </div>
 
           <div>
-            <label className="block font-bold text-slate-700 mb-1">Password</label>
+            <div className="flex items-center justify-between mb-1">
+              <label className="block font-bold text-slate-700">Password</label>
+              <button
+                id="login-forgot-password-btn"
+                type="button"
+                onClick={handleForgotPassword}
+                disabled={isBusy}
+                className="text-[11px] font-semibold text-[#7752fe] hover:underline cursor-pointer disabled:opacity-50"
+              >
+                {resetLoading ? "Sending..." : "Forgot password?"}
+              </button>
+            </div>
             <input
               id="login-password-input"
               type="password"
@@ -97,32 +183,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({ setCurrentTab }) => {
           <button
             id="login-submit-btn"
             type="submit"
-            disabled={loading}
+            disabled={isBusy}
             className="w-full py-3 bg-[#7752fe] hover:bg-[#633eed] disabled:opacity-50 text-white font-black rounded-xl shadow-md shadow-[#7752fe]/25 flex items-center justify-center gap-2 transition cursor-pointer"
           >
             <LogIn className="w-4 h-4" />
             <span>{loading ? "Logging in..." : "Login to Student Account"}</span>
           </button>
         </form>
-
-        <div className="relative flex items-center gap-3">
-          <div className="h-px flex-1 bg-slate-200" />
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">or try the demo</span>
-          <div className="h-px flex-1 bg-slate-200" />
-        </div>
-
-        <button
-          type="button"
-          onClick={handleDemoLogin}
-          disabled={loading || demoLoading}
-          className="w-full py-3 bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white font-black rounded-xl flex items-center justify-center gap-2 transition cursor-pointer"
-        >
-          <LogIn className="w-4 h-4" />
-          <span>{demoLoading ? "Opening demo account..." : "Continue with Demo Student"}</span>
-        </button>
-        <p className="text-[10px] text-center text-slate-500">
-          Explore StudoKart instantly with a sample student account. No password required.
-        </p>
 
         <div className="text-center pt-2">
           <p className="text-xs text-slate-500">

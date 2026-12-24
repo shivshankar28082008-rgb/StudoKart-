@@ -1,15 +1,24 @@
 const API_BASE = "/api";
 
+// Keep backend session JWT strictly in JS memory rather than localStorage.
+// Persistent sessions are managed securely by Firebase Authentication.
+let sessionToken: string | null = null;
+
 export function getToken(): string | null {
-  return localStorage.getItem("studokart_token");
+  return sessionToken;
 }
 
 export function setToken(token: string) {
-  localStorage.setItem("studokart_token", token);
+  sessionToken = token;
 }
 
 export function removeToken() {
-  localStorage.removeItem("studokart_token");
+  sessionToken = null;
+  try {
+    localStorage.removeItem("studokart_token");
+  } catch {
+    // Ignore storage access errors
+  }
 }
 
 export async function apiRequest<T = any>(
