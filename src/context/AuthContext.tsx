@@ -13,6 +13,7 @@ import { auth, googleProvider, FIREBASE_PROJECT_ID } from "../firebase";
 import { syncProfileToFirestore } from "../lib/firestore";
 import { User } from "../types";
 import { apiRequest, getToken, setToken, removeToken } from "../services/api";
+import { getActiveDemoUser, setActiveDemoUser } from "../services/demoStore";
 
 interface ExtraProfileData {
   fullName?: string;
@@ -142,7 +143,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const skipNextAuthSyncRef = useRef(false);
 
   const refreshNotifications = async () => {
-    if (!getToken()) {
+    if (!getToken() && !getActiveDemoUser()) {
       setUnreadNotifications(0);
       return;
     }
@@ -155,7 +156,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   };
 
   const refreshFavorites = async () => {
-    if (!getToken()) {
+    if (!getToken() && !getActiveDemoUser()) {
       setFavoriteIds(new Set());
       return;
     }
@@ -181,6 +182,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         },
       });
       setToken(data.token);
+      setActiveDemoUser(null);
       setUser(data.user);
       syncProfileToFirestore(fbUser, extra).catch(() => {});
       await Promise.all([refreshNotifications(), refreshFavorites()]);
@@ -190,13 +192,16 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       if (msg.toLowerCase().includes("blocked")) {
         signOut(auth).catch(() => {});
         removeToken();
+        setActiveDemoUser(null);
         setUser(null);
         throw err;
       }
       // Static hosting fallback (e.g. GitHub Pages / Hostinger without Node backend)
       console.warn("Backend auth sync unavailable, using verified Firebase profile:", msg);
       syncProfileToFirestore(fbUser, extra).catch(() => {});
-      setUser(buildFallbackUserFromFirebase(fbUser, extra));
+      const fallbackUser = buildFallbackUserFromFirebase(fbUser, extra);
+      setActiveDemoUser(fallbackUser);
+      setUser(fallbackUser);
     }
   };
 
@@ -410,6 +415,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       // Ignore Firebase signOut error if user only had a backend session
     }
     removeToken();
+    setActiveDemoUser(null);
     setUser(null);
     setFavoriteIds(new Set());
     setUnreadNotifications(0);
@@ -422,6 +428,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         body: { role },
       });
       setToken(data.token);
+      setActiveDemoUser(null);
       setUser(data.user);
       await Promise.all([refreshNotifications(), refreshFavorites()]);
     } catch (err: any) {
@@ -481,9 +488,9 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       };
       console.warn("Demo backend unavailable, using preview student profile:", err?.message || err);
       removeToken();
+      setActiveDemoUser(fallbackProfiles[role]);
       setUser(fallbackProfiles[role]);
-      setFavoriteIds(new Set());
-      setUnreadNotifications(0);
+      await Promise.all([refreshNotifications(), refreshFavorites()]);
     }
   };
 

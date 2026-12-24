@@ -74,7 +74,7 @@ export const MyRequestsPage: React.FC<MyRequestsPageProps> = ({
     try {
       const data = await apiRequest<{ conversation: { id: number } }>("/chats", {
         method: "POST",
-        body: { sellerId: user!.id, productId },
+        body: { sellerId: buyerId, productId },
       });
       setCurrentTab("chat", String(data.conversation.id));
     } catch (err: any) {

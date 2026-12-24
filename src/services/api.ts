@@ -1,3 +1,5 @@
+import { handleDemoApiRequest, getActiveDemoUser } from "./demoStore";
+
 const API_BASE = "/api";
 
 // Keep backend session JWT strictly in JS memory rather than localStorage.
@@ -21,6 +23,22 @@ export function removeToken() {
   }
 }
 
+function shouldFallbackToDemoStore(path: string): boolean {
+  // Never spoof auth login/register/firebase verification endpoints in the demo store
+  const cleanPath = path.split("?")[0];
+  if (
+    cleanPath === "/auth/login" ||
+    cleanPath === "/auth/register" ||
+    cleanPath === "/auth/firebase" ||
+    cleanPath === "/auth/switch-demo" ||
+    cleanPath === "/auth/me" ||
+    cleanPath.startsWith("/admin")
+  ) {
+    return false;
+  }
+  return true;
+}
+
 export async function apiRequest<T = any>(
   path: string,
   options: {
@@ -29,6 +47,12 @@ export async function apiRequest<T = any>(
     isFormData?: boolean;
   } = {}
 ): Promise<T> {
+  // When user is signed into a static-host demo/Firebase fallback session (no backend JWT),
+  // route marketplace actions directly to the local demo store so there are zero network errors.
+  if (!sessionToken && getActiveDemoUser() && shouldFallbackToDemoStore(path)) {
+    return handleDemoApiRequest<T>(path, options);
+  }
+
   const headers: Record<string, string> = {};
   const token = getToken();
 
@@ -40,24 +64,54 @@ export async function apiRequest<T = any>(
     headers["Content-Type"] = "application/json";
   }
 
-  const response = await fetch(`${API_BASE}${path}`, {
-    method: options.method || "GET",
-    headers,
-    body: options.isFormData
-      ? options.body
-      : options.body
-      ? JSON.stringify(options.body)
-      : undefined,
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      method: options.method || "GET",
+      headers,
+      body: options.isFormData
+        ? options.body
+        : options.body
+        ? JSON.stringify(options.body)
+        : undefined,
+    });
+  } catch (networkErr) {
+    if (shouldFallbackToDemoStore(path)) {
+      return handleDemoApiRequest<T>(path, options);
+    }
+    throw networkErr;
+  }
 
+  const contentType = (response.headers.get("content-type") || "").toLowerCase();
   const text = await response.text();
+
+  // Detect static host SPA rewrite (Vercel / GitHub Pages returning index.html for /api/*)
+  const looksLikeHtml =
+    contentType.includes("text/html") ||
+    text.trimStart().toLowerCase().startsWith("<!doctype html") ||
+    text.trimStart().toLowerCase().startsWith("<html");
+
+  if (looksLikeHtml && shouldFallbackToDemoStore(path)) {
+    return handleDemoApiRequest<T>(path, options);
+  }
+
   let data: any = null;
-  if (text) {
+  if (text && !looksLikeHtml) {
     try {
       data = JSON.parse(text);
-    } catch (e) {
+    } catch {
       data = { raw: text };
     }
+  }
+
+  // Non-JSON 404/405/501/502/503 indicates no backend server is deployed on this host
+  if (
+    !response.ok &&
+    !data?.error &&
+    [404, 405, 501, 502, 503].includes(response.status) &&
+    shouldFallbackToDemoStore(path)
+  ) {
+    return handleDemoApiRequest<T>(path, options);
   }
 
   if (!response.ok) {
