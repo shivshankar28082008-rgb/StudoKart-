@@ -24,7 +24,7 @@ export function removeToken() {
 }
 
 function shouldFallbackToDemoStore(path: string): boolean {
-  // Never spoof auth login/register/firebase verification endpoints in the demo store
+  // Never spoof auth login/register/firebase verification, admin, or GrovaMart store endpoints in the campus demo store
   const cleanPath = path.split("?")[0];
   if (
     cleanPath === "/auth/login" ||
@@ -32,7 +32,8 @@ function shouldFallbackToDemoStore(path: string): boolean {
     cleanPath === "/auth/firebase" ||
     cleanPath === "/auth/switch-demo" ||
     cleanPath === "/auth/me" ||
-    cleanPath.startsWith("/admin")
+    cleanPath.startsWith("/admin") ||
+    cleanPath.startsWith("/store")
   ) {
     return false;
   }

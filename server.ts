@@ -15,6 +15,7 @@ import reportRoutes from "./server/routes/reports";
 import adminRoutes from "./server/routes/admin";
 import favoriteRoutes from "./server/routes/favorites";
 import notificationRoutes from "./server/routes/notifications";
+import storeRoutes from "./server/routes/store";
 
 async function startServer() {
   const app = express();
@@ -100,6 +101,7 @@ async function startServer() {
   app.use("/api/admin", adminRoutes);
   app.use("/api/favorites", favoriteRoutes);
   app.use("/api/notifications", notificationRoutes);
+  app.use("/api/store", storeRoutes);
 
   // API 404 handler for unmatched /api routes
   app.use("/api/*", (req: Request, res: Response) => {

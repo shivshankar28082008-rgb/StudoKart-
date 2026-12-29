@@ -414,6 +414,552 @@
     "reports": 2,
     "conversations": 5,
     "messages": 9,
-    "notifications": 9
-  }
+    "notifications": 9,
+    "store_categories": 8,
+    "store_products": 24,
+    "store_orders": 1001,
+    "store_addresses": 1,
+    "store_newsletter": 1,
+    "store_messages": 1
+  },
+  "store_categories": [
+    {
+      "id": 1,
+      "name": "Snacks & Food",
+      "slug": "snacks-food",
+      "description": "Late-night study munchies, chips, biscuits, and pocket-friendly combo packs.",
+      "image_key": "snacks"
+    },
+    {
+      "id": 2,
+      "name": "Electronics",
+      "slug": "electronics",
+      "description": "Smartwatches, wireless audio, power banks, cameras, and creator lighting.",
+      "image_key": "audio"
+    },
+    {
+      "id": 3,
+      "name": "Computer Accessories",
+      "slug": "computer-accessories",
+      "description": "High-speed external SSDs, hard drives, and ergonomic workspace upgrades.",
+      "image_key": "storage"
+    },
+    {
+      "id": 4,
+      "name": "Gaming",
+      "slug": "gaming",
+      "description": "Pro gaming mice, monitors, console bundles, and ergonomic gaming chairs.",
+      "image_key": "gaming"
+    },
+    {
+      "id": 5,
+      "name": "Home Appliances",
+      "slug": "home-appliances",
+      "description": "Smart TVs, automatic coffee makers, and compact home theatre audio.",
+      "image_key": "appliances"
+    },
+    {
+      "id": 6,
+      "name": "Personal Care",
+      "slug": "personal-care",
+      "description": "Wellness, fitness, and everyday personal care essentials for hostel and home.",
+      "image_key": "hero"
+    },
+    {
+      "id": 7,
+      "name": "Premium Combos",
+      "slug": "premium-combos",
+      "description": "Curated student tech and lifestyle value bundles with direct bundle pricing.",
+      "image_key": "storage"
+    }
+  ],
+  "store_products": [
+    {
+      "id": 1,
+      "sku": "GM-SNK-001",
+      "name": "Snacks Combo Pack",
+      "slug": "snacks-combo-pack",
+      "category": "Snacks & Food",
+      "description": "Handpicked mini munchies pack tailored for hostel study breaks and evening tea.",
+      "price": 12,
+      "stock": 120,
+      "image_key": "snacks",
+      "is_featured": 1,
+      "is_best_seller": 1,
+      "is_active": 1,
+      "highlights": [
+        "Fresh sealed pack",
+        "Instant hostel delivery",
+        "Student value combo"
+      ],
+      "created_at": "2026-12-29T18:10:13.356Z",
+      "updated_at": "2026-12-29T18:10:13.356Z"
+    },
+    {
+      "id": 2,
+      "sku": "GM-SNK-002",
+      "name": "Lay's Chips",
+      "slug": "lays-chips",
+      "category": "Snacks & Food",
+      "description": "Classic crispy salted and masala potato chips packet for quick snack cravings.",
+      "price": 10,
+      "stock": 200,
+      "image_key": "snacks",
+      "is_featured": 0,
+      "is_best_seller": 1,
+      "is_active": 1,
+      "highlights": [
+        "Crisp golden chips",
+        "Easy single-serve pouch",
+        "Fresh stock"
+      ],
+      "created_at": "2026-12-29T18:10:13.356Z",
+      "updated_at": "2026-12-29T18:10:13.356Z"
+    },
+    {
+      "id": 3,
+      "sku": "GM-SNK-003",
+      "name": "Kurkure",
+      "slug": "kurkure",
+      "category": "Snacks & Food",
+      "description": "Crunchy masala spiced corn puffs, a favourite companion for movie nights and exams.",
+      "price": 10,
+      "stock": 180,
+      "image_key": "snacks",
+      "is_featured": 0,
+      "is_best_seller": 1,
+      "is_active": 1,
+      "highlights": [
+        "Bold masala crunch",
+        "Sealed retail pack",
+        "Ready to eat"
+      ],
+      "created_at": "2026-12-29T18:10:13.356Z",
+      "updated_at": "2026-12-29T18:10:13.356Z"
+    },
+    {
+      "id": 4,
+      "sku": "GM-SNK-004",
+      "name": "Parle-G Biscuits",
+      "slug": "parle-g-biscuits",
+      "category": "Snacks & Food",
+      "description": "Timeless glucose biscuits ideal with morning chai or late-night hostel study sessions.",
+      "price": 5,
+      "stock": 250,
+      "image_key": "snacks",
+      "is_featured": 0,
+      "is_best_seller": 1,
+      "is_active": 1,
+      "highlights": [
+        "Original glucose recipe",
+        "Everyday tea snack",
+        "Pocket-friendly pack"
+      ],
+      "created_at": "2026-12-29T18:10:13.356Z",
+      "updated_at": "2026-12-29T18:10:13.356Z"
+    },
+    {
+      "id": 5,
+      "sku": "GM-ELC-005",
+      "name": "Smart Watch",
+      "slug": "smart-watch",
+      "category": "Electronics",
+      "description": "Everyday smartwatch with crisp display, step tracking, notifications, and multi-day battery.",
+      "price": 1499,
+      "stock": 35,
+      "image_key": "audio",
+      "is_featured": 1,
+      "is_best_seller": 1,
+      "is_active": 1,
+      "highlights": [
+        "Activity & sleep tracking",
+        "Call & message alerts",
+        "Water-resistant design"
+      ],
+      "created_at": "2026-12-29T18:10:13.356Z",
+      "updated_at": "2026-12-29T18:10:13.356Z"
+    },
+    {
+      "id": 6,
+      "sku": "GM-ELC-006",
+      "name": "Bluetooth Earbuds",
+      "slug": "bluetooth-earbuds",
+      "category": "Electronics",
+      "description": "Compact true-wireless earbuds with balanced bass, charging case, and fast Bluetooth pairing.",
+      "price": 1299,
+      "stock": 48,
+      "image_key": "audio",
+      "is_featured": 1,
+      "is_best_seller": 1,
+      "is_active": 1,
+      "highlights": [
+        "True wireless freedom",
+        "Pocket charging case",
+        "Touch playback controls"
+      ],
+      "created_at": "2026-12-29T18:10:13.356Z",
+      "updated_at": "2026-12-29T18:10:13.356Z"
+    },
+    {
+      "id": 7,
+      "sku": "GM-ELC-007",
+      "name": "Wireless Headphones",
+      "slug": "wireless-headphones",
+      "category": "Electronics",
+      "description": "Comfortable over-ear wireless headphones built for lectures, music, and focused study.",
+      "price": 1499,
+      "stock": 28,
+      "image_key": "audio",
+      "is_featured": 1,
+      "is_best_seller": 0,
+      "is_active": 1,
+      "highlights": [
+        "Plush over-ear cushions",
+        "Long wireless battery",
+        "Clear built-in mic"
+      ],
+      "created_at": "2026-12-29T18:10:13.356Z",
+      "updated_at": "2026-12-29T18:10:13.356Z"
+    },
+    {
+      "id": 8,
+      "sku": "GM-ELC-008",
+      "name": "20,000mAh Power Bank",
+      "slug": "20000mah-power-bank",
+      "category": "Electronics",
+      "description": "High-capacity dual-output power bank to keep phones and earbuds charged through long campus days.",
+      "price": 1799,
+      "stock": 40,
+      "image_key": "storage",
+      "is_featured": 1,
+      "is_best_seller": 1,
+      "is_active": 1,
+      "highlights": [
+        "20,000mAh cell capacity",
+        "Dual USB fast output",
+        "Surge & heat protection"
+      ],
+      "created_at": "2026-12-29T18:10:13.356Z",
+      "updated_at": "2026-12-29T18:10:13.356Z"
+    },
+    {
+      "id": 9,
+      "sku": "GM-ELC-009",
+      "name": "Ring Light",
+      "slug": "ring-light",
+      "category": "Electronics",
+      "description": "Adjustable LED ring light with desk stand for video calls, presentations, and content creation.",
+      "price": 1299,
+      "stock": 30,
+      "image_key": "storage",
+      "is_featured": 0,
+      "is_best_seller": 0,
+      "is_active": 1,
+      "highlights": [
+        "3 colour temperature modes",
+        "Dimmable brightness",
+        "USB powered stand"
+      ],
+      "created_at": "2026-12-29T18:10:13.356Z",
+      "updated_at": "2026-12-29T18:10:13.356Z"
+    },
+    {
+      "id": 10,
+      "sku": "GM-GAM-010",
+      "name": "Gaming Mouse",
+      "slug": "gaming-mouse",
+      "category": "Gaming",
+      "description": "Lightweight precision optical mouse with adjustable DPI and crisp tactile switches.",
+      "price": 1499,
+      "stock": 32,
+      "image_key": "gaming",
+      "is_featured": 0,
+      "is_best_seller": 1,
+      "is_active": 1,
+      "highlights": [
+        "Adjustable DPI sensor",
+        "Ergonomic matte grip",
+        "Braided low-drag cable"
+      ],
+      "created_at": "2026-12-29T18:10:13.356Z",
+      "updated_at": "2026-12-29T18:10:13.356Z"
+    },
+    {
+      "id": 11,
+      "sku": "GM-CMP-011",
+      "name": "External SSD 500GB",
+      "slug": "external-ssd-500gb",
+      "category": "Computer Accessories",
+      "description": "Pocket-sized aluminum 500GB solid-state drive for fast project backups and media transfers.",
+      "price": 4999,
+      "stock": 20,
+      "image_key": "storage",
+      "is_featured": 1,
+      "is_best_seller": 0,
+      "is_active": 1,
+      "highlights": [
+        "500GB solid-state storage",
+        "USB-C fast transfer",
+        "Shock-resistant metal shell"
+      ],
+      "created_at": "2026-12-29T18:10:13.356Z",
+      "updated_at": "2026-12-29T18:10:13.356Z"
+    },
+    {
+      "id": 12,
+      "sku": "GM-CMP-012",
+      "name": "External Hard Drive 1TB",
+      "slug": "external-hard-drive-1tb",
+      "category": "Computer Accessories",
+      "description": "Reliable 1TB portable hard drive for storing course files, photos, videos, and backups.",
+      "price": 5499,
+      "stock": 22,
+      "image_key": "storage",
+      "is_featured": 0,
+      "is_best_seller": 0,
+      "is_active": 1,
+      "highlights": [
+        "1TB high capacity",
+        "Plug-and-play USB 3.0",
+        "Compact travel body"
+      ],
+      "created_at": "2026-12-29T18:10:13.356Z",
+      "updated_at": "2026-12-29T18:10:13.356Z"
+    },
+    {
+      "id": 13,
+      "sku": "GM-CMB-013",
+      "name": "Student Tech Combo",
+      "slug": "student-tech-combo",
+      "category": "Premium Combos",
+      "description": "Essential campus productivity bundle combining wireless audio, power backup, and desk lighting.",
+      "price": 4999,
+      "stock": 15,
+      "image_key": "storage",
+      "is_featured": 1,
+      "is_best_seller": 1,
+      "is_active": 1,
+      "highlights": [
+        "Curated campus bundle",
+        "Everyday study essentials",
+        "Direct combo value"
+      ],
+      "created_at": "2026-12-29T18:10:13.356Z",
+      "updated_at": "2026-12-29T18:10:13.356Z"
+    },
+    {
+      "id": 14,
+      "sku": "GM-CMB-014",
+      "name": "Ultimate Lifestyle Combo",
+      "slug": "ultimate-lifestyle-combo",
+      "category": "Premium Combos",
+      "description": "Complete upgrade pack bringing together wearable tech, audio, fast storage, and home essentials.",
+      "price": 9999,
+      "stock": 10,
+      "image_key": "hero",
+      "is_featured": 1,
+      "is_best_seller": 0,
+      "is_active": 1,
+      "highlights": [
+        "All-in-one lifestyle pack",
+        "Best for room setup",
+        "Priority Phagwara delivery"
+      ],
+      "created_at": "2026-12-29T18:10:13.356Z",
+      "updated_at": "2026-12-29T18:10:13.356Z"
+    },
+    {
+      "id": 15,
+      "sku": "GM-GAM-015",
+      "name": "Premium Gaming Chair",
+      "slug": "premium-gaming-chair",
+      "category": "Gaming",
+      "description": "High-back reclining ergonomic chair with lumbar cushion and smooth caster wheels.",
+      "price": 8999,
+      "stock": 8,
+      "image_key": "gaming",
+      "is_featured": 1,
+      "is_best_seller": 0,
+      "is_active": 1,
+      "highlights": [
+        "Adjustable lumbar support",
+        "Breathable matte upholstery",
+        "Reclining backrest"
+      ],
+      "created_at": "2026-12-29T18:10:13.356Z",
+      "updated_at": "2026-12-29T18:10:13.356Z"
+    },
+    {
+      "id": 16,
+      "sku": "GM-GAM-016",
+      "name": "Gaming Laptop Monitor",
+      "slug": "gaming-laptop-monitor",
+      "category": "Gaming",
+      "description": "Slim-bezel high-refresh external monitor built for smooth gaming and split-screen coding.",
+      "price": 8499,
+      "stock": 12,
+      "image_key": "gaming",
+      "is_featured": 0,
+      "is_best_seller": 0,
+      "is_active": 1,
+      "highlights": [
+        "Crisp FHD/high-refresh panel",
+        "Anti-glare finish",
+        "HDMI & DisplayPort ready"
+      ],
+      "created_at": "2026-12-29T18:10:13.356Z",
+      "updated_at": "2026-12-29T18:10:13.356Z"
+    },
+    {
+      "id": 17,
+      "sku": "GM-HOM-017",
+      "name": "Premium Smart TV",
+      "slug": "premium-smart-tv",
+      "category": "Home Appliances",
+      "description": "Slim bezel smart television with streaming app support and vivid room-filling picture.",
+      "price": 8999,
+      "stock": 9,
+      "image_key": "appliances",
+      "is_featured": 1,
+      "is_best_seller": 0,
+      "is_active": 1,
+      "highlights": [
+        "Built-in streaming apps",
+        "Dual HDMI & USB ports",
+        "Energy-efficient panel"
+      ],
+      "created_at": "2026-12-29T18:10:13.356Z",
+      "updated_at": "2026-12-29T18:10:13.356Z"
+    },
+    {
+      "id": 18,
+      "sku": "GM-HOM-018",
+      "name": "Automatic Coffee Machine",
+      "slug": "automatic-coffee-machine",
+      "category": "Home Appliances",
+      "description": "Countertop espresso and coffee brewer crafted for fresh morning cups in PGs and homes.",
+      "price": 8499,
+      "stock": 11,
+      "image_key": "appliances",
+      "is_featured": 1,
+      "is_best_seller": 0,
+      "is_active": 1,
+      "highlights": [
+        "One-touch brewing",
+        "Steam frother wand",
+        "Easy-clean drip tray"
+      ],
+      "created_at": "2026-12-29T18:10:13.356Z",
+      "updated_at": "2026-12-29T18:10:13.356Z"
+    },
+    {
+      "id": 19,
+      "sku": "GM-PER-019",
+      "name": "Premium Treadmill",
+      "slug": "premium-treadmill",
+      "category": "Personal Care",
+      "description": "Compact foldable indoor treadmill for daily cardio walks and home fitness routines.",
+      "price": 8999,
+      "stock": 6,
+      "image_key": "hero",
+      "is_featured": 0,
+      "is_best_seller": 0,
+      "is_active": 1,
+      "highlights": [
+        "Space-saving foldable deck",
+        "Digital pace display",
+        "Low-noise motor"
+      ],
+      "created_at": "2026-12-29T18:10:13.356Z",
+      "updated_at": "2026-12-29T18:10:13.356Z"
+    },
+    {
+      "id": 20,
+      "sku": "GM-ELC-020",
+      "name": "Professional DSLR Camera",
+      "slug": "professional-dslr-camera",
+      "category": "Electronics",
+      "description": "Versatile digital camera body with sharp lens optics for campus events and photography clubs.",
+      "price": 8999,
+      "stock": 7,
+      "image_key": "audio",
+      "is_featured": 0,
+      "is_best_seller": 0,
+      "is_active": 1,
+      "highlights": [
+        "Full-HD video recording",
+        "Optical viewfinder",
+        "Expandable SD storage"
+      ],
+      "created_at": "2026-12-29T18:10:13.356Z",
+      "updated_at": "2026-12-29T18:10:13.356Z"
+    },
+    {
+      "id": 21,
+      "sku": "GM-GAM-021",
+      "name": "Premium Gaming Console Bundle",
+      "slug": "premium-gaming-console-bundle",
+      "category": "Gaming",
+      "description": "All-in-one living room gaming bundle featuring wireless controller and fast HDMI setup.",
+      "price": 8999,
+      "stock": 9,
+      "image_key": "gaming",
+      "is_featured": 0,
+      "is_best_seller": 0,
+      "is_active": 1,
+      "highlights": [
+        "Wireless controller included",
+        "Plug-and-play TV output",
+        "Compact modern chassis"
+      ],
+      "created_at": "2026-12-29T18:10:13.356Z",
+      "updated_at": "2026-12-29T18:10:13.356Z"
+    },
+    {
+      "id": 22,
+      "sku": "GM-CMP-022",
+      "name": "High-End Office Chair",
+      "slug": "high-end-office-chair",
+      "category": "Computer Accessories",
+      "description": "Supportive task chair with breathable mesh back and adjustable headrest for long study hours.",
+      "price": 8499,
+      "stock": 14,
+      "image_key": "gaming",
+      "is_featured": 0,
+      "is_best_seller": 0,
+      "is_active": 1,
+      "highlights": [
+        "Breathable mesh back",
+        "Height & tilt adjustment",
+        "Wide sturdy wheelbase"
+      ],
+      "created_at": "2026-12-29T18:10:13.356Z",
+      "updated_at": "2026-12-29T18:10:13.356Z"
+    },
+    {
+      "id": 23,
+      "sku": "GM-HOM-023",
+      "name": "Premium Home Theatre",
+      "slug": "premium-home-theatre",
+      "category": "Home Appliances",
+      "description": "Sleek wireless soundbar and home theatre audio system delivering clear vocals and deep bass.",
+      "price": 8999,
+      "stock": 10,
+      "image_key": "appliances",
+      "is_featured": 0,
+      "is_best_seller": 0,
+      "is_active": 1,
+      "highlights": [
+        "Bluetooth & AUX input",
+        "Room-filling stereo sound",
+        "Minimalist living room fit"
+      ],
+      "created_at": "2026-12-29T18:10:13.356Z",
+      "updated_at": "2026-12-29T18:10:13.356Z"
+    }
+  ],
+  "store_orders": [],
+  "store_addresses": [],
+  "store_newsletter": [],
+  "store_messages": []
 }

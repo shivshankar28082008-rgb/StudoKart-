@@ -1,40 +1,82 @@
 @import "tailwindcss";
 
+@theme {
+  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --color-brand: #15803d;
+  --color-brand-hover: #166534;
+  --color-brand-soft: #ecfdf3;
+  --color-ink: #111816;
+  --color-ink-muted: #52605a;
+  --color-canvas: #ffffff;
+  --color-surface: #f7f9f7;
+  --color-line: #e4e9e4;
+}
+
 @layer base {
   :root {
-    --primary: #7752fe;
-    --primary-hover: #633eed;
-    --primary-light: #f3efff;
-    --secondary: #12131a;
-    --muted: #64748b;
-    --border: #e8e3fc;
-    --surface: #faf8ff;
+    --primary: #15803d;
+    --primary-hover: #166534;
+    --primary-light: #ecfdf3;
+    --secondary: #111816;
+    --muted: #52605a;
+    --border: #e4e9e4;
+    --surface: #f7f9f7;
     --card: #ffffff;
-    --success: #10b981;
-    --warning: #f59e0b;
-    --danger: #ef4444;
+    --success: #15803d;
+    --warning: #b45309;
+    --danger: #b91c1c;
+  }
+
+  html {
+    scroll-behavior: smooth;
   }
 
   body {
-    background-color: #faf9ff;
-    color: #1e1b2e;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background-color: #ffffff;
+    color: #111816;
+    font-family: "DM Sans", system-ui, -apple-system, sans-serif;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
   }
 }
 
-/* Custom utility & scrollbar styling */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Accessible subtle transitions respecting reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Minimal scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #f1effe;
+  background: #f4f6f4;
 }
 ::-webkit-scrollbar-thumb {
-  background: #c8bdfc;
+  background: #c5cfc6;
   border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #9d8dfc;
+  background: #98a89a;
 }

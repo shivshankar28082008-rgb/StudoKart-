@@ -157,3 +157,141 @@ export interface NotificationItem {
   time: string;
   createdAt: string;
 }
+
+// --- GrovaMart E-Commerce Types ---
+export interface StoreCategory {
+  id: number;
+  name: string;
+  slug: string;
+  description: string;
+  imageKey: string;
+  productCount?: number;
+}
+
+export interface StoreProduct {
+  id: number;
+  sku: string;
+  name: string;
+  slug: string;
+  category: string;
+  description: string;
+  price: number;
+  stock: number;
+  imageKey: string;
+  imageUrl?: string;
+  isFeatured: boolean;
+  isBestSeller: boolean;
+  isActive: boolean;
+  highlights: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CartItem {
+  productId: number;
+  name: string;
+  price: number;
+  quantity: number;
+  stock: number;
+  category: string;
+  imageKey: string;
+  imageUrl?: string;
+  slug: string;
+}
+
+export type OrderStatus =
+  | "Order Placed"
+  | "Confirmed"
+  | "Processing"
+  | "Shipped"
+  | "Out for Delivery"
+  | "Delivered"
+  | "Cancelled";
+
+export interface StoreOrderItem {
+  productId: number;
+  sku: string;
+  name: string;
+  category: string;
+  price: number;
+  quantity: number;
+  lineTotal: number;
+  imageKey: string;
+  imageUrl?: string;
+}
+
+export interface StoreOrderStatusEntry {
+  status: OrderStatus;
+  timestamp: string;
+  note: string;
+}
+
+export interface StoreOrder {
+  id: number;
+  orderNumber: string;
+  userId: number | null;
+  customerName: string;
+  customerEmail?: string;
+  phone: string;
+  address: string;
+  city: string;
+  pincode: string;
+  paymentMethod: "COD" | "UPI";
+  paymentStatus: "cod_pending" | "awaiting_verification" | "paid" | "cancelled";
+  status: OrderStatus;
+  items: StoreOrderItem[];
+  subtotal: number;
+  deliveryCharge: number;
+  discount: number;
+  total: number;
+  couponCode?: string;
+  notes?: string;
+  statusHistory: StoreOrderStatusEntry[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface StoreAddress {
+  id: number;
+  userId: number;
+  label: string;
+  fullName: string;
+  phone: string;
+  address: string;
+  city: string;
+  pincode: string;
+  isDefault: boolean;
+  createdAt: string;
+}
+
+export interface StoreNewsletterSubscriber {
+  id: number;
+  email: string;
+  createdAt: string;
+}
+
+export interface StoreContactMessage {
+  id: number;
+  name: string;
+  email: string;
+  phone: string;
+  subject: string;
+  message: string;
+  status: "new" | "replied";
+  createdAt: string;
+}
+
+export interface StoreAdminStats {
+  totalProducts: number;
+  activeProducts: number;
+  lowStockProducts: number;
+  outOfStockProducts: number;
+  totalOrders: number;
+  totalRevenue: number;
+  totalCustomers: number;
+  ordersByStatus: Record<string, number>;
+  revenueByCategory: Array<{ category: string; revenue: number; units: number }>;
+  newsletterCount: number;
+  unreadMessages: number;
+}
+

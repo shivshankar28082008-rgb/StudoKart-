@@ -74,6 +74,14 @@ router.post("/firebase", async (req: Request, res: Response) => {
     const requestedCampus = String(req.body?.campus || "").trim();
     const requestedHostel = String(req.body?.hostel || "").trim();
 
+    const adminEmails = new Set(
+      [
+        "shivshankarsuriyavlogs@gmail.com",
+        String(process.env.ADMIN_EMAIL || "").trim().toLowerCase(),
+      ].filter(Boolean)
+    );
+    const shouldBeAdmin = verified.emailVerified && adminEmails.has(cleanEmail);
+
     if (!user) {
       const displayName =
         requestedName || verified.name || cleanEmail.split("@")[0] || "Student";
@@ -89,13 +97,13 @@ router.post("/firebase", async (req: Request, res: Response) => {
         password_hash: randomPasswordHash,
         phone: requestedPhone,
         bio: "",
-        campus: requestedCampus || "Main Engineering Campus",
+        campus: requestedCampus || "LPU Phagwara Campus",
         hostel: requestedHostel || "Campus Hostel",
-        student_id: requestedStudentId || `STU-${verified.uid.slice(0, 6).toUpperCase()}`,
+        student_id: requestedStudentId || `GM-${verified.uid.slice(0, 6).toUpperCase()}`,
         rating: null,
         rating_count: 0,
         avatar_initials: getInitials(displayName),
-        is_admin: 0,
+        is_admin: shouldBeAdmin ? 1 : 0,
         is_blocked: 0,
         firebase_uid: verified.uid,
         created_at: new Date().toISOString(),
@@ -105,6 +113,10 @@ router.post("/firebase", async (req: Request, res: Response) => {
       db.save();
     } else {
       let updated = false;
+      if (shouldBeAdmin && !user.is_admin) {
+        user.is_admin = 1;
+        updated = true;
+      }
       if (!user.firebase_uid) {
         user.firebase_uid = verified.uid;
         updated = true;

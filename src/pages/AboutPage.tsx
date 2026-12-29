@@ -1,82 +1,86 @@
 import React from "react";
-import { ShieldCheck, Sparkles, MapPin, IndianRupee, MessageSquare, AlertTriangle } from "lucide-react";
+import { Truck, ShieldCheck, IndianRupee, MapPin } from "lucide-react";
 
-export const AboutPage: React.FC = () => {
+interface AboutPageProps {
+  setCurrentTab?: (tab: string, param?: string) => void;
+}
+
+export const AboutPage: React.FC<AboutPageProps> = ({ setCurrentTab }) => {
   return (
-    <div className="max-w-4xl mx-auto py-6 space-y-10">
-      {/* Hero */}
-      <div className="text-center max-w-2xl mx-auto space-y-3">
-        <span className="text-xs font-black uppercase tracking-wider text-[#7752fe] bg-[#7752fe]/10 px-3 py-1 rounded-full">
-          About StudoKart
-        </span>
-        <h1 className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">
-          Safe, Trusted Campus Marketplace for Students
+    <div className="max-w-4xl mx-auto py-12 space-y-14">
+      <div className="space-y-4">
+        <p className="text-xs font-medium text-[#15803d]">About GrovaMart</p>
+        <h1
+          className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#111816]"
+          style={{ textWrap: "balance" }}
+        >
+          GrovaMart — Shop Smart. Live Better.
         </h1>
-        <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-          StudoKart was founded to eliminate the high costs and logistical friction of buying and selling college essentials.
+        <p className="text-base text-[#52605a] leading-relaxed max-w-2xl">
+          GrovaMart is an everyday e-commerce store built for Lovely Professional University
+          (LPU) students, hostel residents, PG accommodations, and nearby families in Phagwara,
+          Punjab. From pocket-friendly ₹5 snacks to electronics, gaming gear, and home
+          appliances, we keep everyday shopping simple and dependable.
         </p>
       </div>
 
-      {/* Core Rules Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-        <div className="p-5 rounded-3xl bg-white border border-[#e8e3fc] shadow-xs space-y-2.5">
-          <div className="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-            <ShieldCheck className="w-5 h-5" />
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 border-t border-[#e4e9e4] pt-10">
+        {[
+          {
+            icon: MapPin,
+            title: "Focused on Phagwara & LPU",
+            desc: "Local dispatch near Law Gate allows practical delivery schedules tailored to hostel timings and residential areas.",
+          },
+          {
+            icon: IndianRupee,
+            title: "Honest INR Pricing",
+            desc: "Clear product pricing with zero hidden platform markups. Free delivery kicks in automatically on orders above ₹499.",
+          },
+          {
+            icon: Truck,
+            title: "Order Tracking at Every Step",
+            desc: "Every order receives a unique Order ID so you can track it from Order Placed through Out for Delivery and Delivered.",
+          },
+          {
+            icon: ShieldCheck,
+            title: "Straightforward Payments",
+            desc: "Choose Cash on Delivery or UPI verification. We do not simulate fake payment confirmations before a gateway is configured.",
+          },
+        ].map(({ icon: Icon, title, desc }) => (
+          <div key={title} className="p-6 rounded-xl border border-[#e4e9e4] bg-white space-y-2.5">
+            <Icon className="w-5 h-5 text-[#15803d]" strokeWidth={1.75} />
+            <h2 className="text-base font-semibold text-[#111816]">{title}</h2>
+            <p className="text-sm text-[#52605a] leading-relaxed">{desc}</p>
           </div>
-          <h3 className="text-sm font-bold text-slate-900">1. Safe Campus Meetups</h3>
-          <p className="text-xs text-slate-600 leading-relaxed">
-            Always meet in well-lit public campus locations (Library entrance, Main Canteen, Student Center, or Hostel Gates).
-          </p>
-        </div>
-
-        <div className="p-5 rounded-3xl bg-white border border-[#e8e3fc] shadow-xs space-y-2.5">
-          <div className="w-10 h-10 rounded-2xl bg-[#7752fe]/10 text-[#7752fe] flex items-center justify-center">
-            <IndianRupee className="w-5 h-5" />
-          </div>
-          <h3 className="text-sm font-bold text-slate-900">2. Pay On Inspection</h3>
-          <p className="text-xs text-slate-600 leading-relaxed">
-            No upfront deposits! Inspect the condition of the textbook, cycle, or electronic gadget in person, then pay directly via UPI (GPay/PhonePe/Paytm) or Cash.
-          </p>
-        </div>
-
-        <div className="p-5 rounded-3xl bg-white border border-[#e8e3fc] shadow-xs space-y-2.5">
-          <div className="w-10 h-10 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center">
-            <Sparkles className="w-5 h-5" />
-          </div>
-          <h3 className="text-sm font-bold text-slate-900">3. Verified Reviews</h3>
-          <p className="text-xs text-slate-600 leading-relaxed">
-            Leave honest reviews and ratings after each completed deal to build trusted reputations among fellow batchmates.
-          </p>
-        </div>
+        ))}
       </div>
 
-      {/* FAQs */}
-      <div className="bg-white rounded-3xl border border-[#e8e3fc] p-6 sm:p-8 shadow-xs space-y-6">
-        <h2 className="text-lg font-black text-slate-900">Frequently Asked Questions</h2>
-
-        <div className="space-y-4 divide-y divide-slate-100 text-xs">
-          <div className="pt-3 first:pt-0 space-y-1">
-            <strong className="text-slate-900 block text-sm">How do I buy an item on StudoKart?</strong>
-            <p className="text-slate-600 leading-relaxed">
-              Browse listings, send a Buy Request with your proposed offer, and chat with the seller to coordinate a convenient campus meetup location. Inspect the item before making your UPI/Cash payment.
+      {setCurrentTab && (
+        <div className="p-8 rounded-2xl bg-[#f7f9f7] border border-[#e4e9e4] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <h3 className="text-lg font-bold text-[#111816]">Looking for campus peer-to-peer listings?</h3>
+            <p className="text-sm text-[#52605a]">
+              Existing StudoKart student buy/sell listings remain available inside Campus Exchange.
             </p>
           </div>
-
-          <div className="pt-3 space-y-1">
-            <strong className="text-slate-900 block text-sm">Are there any platform transaction fees or commissions?</strong>
-            <p className="text-slate-600 leading-relaxed">
-              No! StudoKart is 100% free for students. Payments happen directly between buyer and seller outside the app via Cash or UPI.
-            </p>
-          </div>
-
-          <div className="pt-3 space-y-1">
-            <strong className="text-slate-900 block text-sm">What should I do if a listing looks suspicious or fake?</strong>
-            <p className="text-slate-600 leading-relaxed">
-              Click the "Report" button on the product details page or user profile. Our campus student moderators will review and take down suspicious listings.
-            </p>
+          <div className="flex gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={() => setCurrentTab("browse")}
+              className="px-5 py-2.5 bg-white border border-[#e4e9e4] hover:border-[#15803d] text-sm font-semibold text-[#111816] rounded-lg whitespace-nowrap cursor-pointer"
+            >
+              Campus Exchange
+            </button>
+            <button
+              type="button"
+              onClick={() => setCurrentTab("shop")}
+              className="px-5 py-2.5 bg-[#15803d] hover:bg-[#166534] text-sm font-semibold text-white rounded-lg whitespace-nowrap cursor-pointer"
+            >
+              Shop GrovaMart
+            </button>
           </div>
         </div>
-      </div>
+      )}
     </div>
   );
 };

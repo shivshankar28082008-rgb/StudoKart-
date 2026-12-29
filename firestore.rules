@@ -173,6 +173,89 @@ service cloud.firestore {
         data.createdAt is timestamp;
     }
 
+    // --- GrovaMart Validation Blueprints ---
+    function isValidStoreCategory(data) {
+      return data.keys().hasAll(['name', 'slug', 'createdAt']) &&
+        data.keys().hasOnly(['name', 'slug', 'description', 'createdAt']) &&
+        isValidString(data.name, 2, 80) &&
+        isValidString(data.slug, 2, 80) &&
+        data.slug.matches('^[a-z0-9\\-]+$') &&
+        isValidOptionalString(data, 'description', 300) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidStoreProduct(data) {
+      return data.keys().hasAll(['sku', 'name', 'category', 'description', 'price', 'stock', 'isActive', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['sku', 'name', 'slug', 'category', 'description', 'price', 'stock', 'imageUrl', 'isFeatured', 'isBestSeller', 'isActive', 'createdAt', 'updatedAt']) &&
+        isValidString(data.sku, 2, 40) &&
+        isValidString(data.name, 2, 140) &&
+        isValidOptionalString(data, 'slug', 120) &&
+        isValidString(data.category, 2, 80) &&
+        isValidString(data.description, 3, 2000) &&
+        data.price is number && data.price > 0 && data.price <= 10000000 &&
+        data.stock is number && data.stock >= 0 && data.stock <= 1000000 &&
+        isValidOptionalString(data, 'imageUrl', 1000) &&
+        (!('isFeatured' in data) || data.isFeatured is bool) &&
+        (!('isBestSeller' in data) || data.isBestSeller is bool) &&
+        data.isActive is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidStoreOrder(data) {
+      return data.keys().hasAll(['orderNumber', 'ownerId', 'customerName', 'phone', 'address', 'city', 'pincode', 'paymentMethod', 'paymentStatus', 'status', 'subtotal', 'deliveryCharge', 'discount', 'total', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['orderNumber', 'ownerId', 'customerName', 'phone', 'address', 'city', 'pincode', 'paymentMethod', 'paymentStatus', 'status', 'subtotal', 'deliveryCharge', 'discount', 'total', 'createdAt', 'updatedAt']) &&
+        isValidString(data.orderNumber, 4, 40) &&
+        isValidId(data.ownerId) &&
+        isValidString(data.customerName, 2, 120) &&
+        isValidString(data.phone, 10, 20) &&
+        isValidString(data.address, 6, 400) &&
+        isValidString(data.city, 2, 100) &&
+        isValidString(data.pincode, 6, 6) &&
+        data.paymentMethod in ['COD', 'UPI'] &&
+        data.paymentStatus in ['cod_pending', 'awaiting_verification', 'paid', 'cancelled'] &&
+        data.status in ['Order Placed', 'Confirmed', 'Processing', 'Shipped', 'Out for Delivery', 'Delivered', 'Cancelled'] &&
+        data.subtotal is number && data.subtotal >= 0 &&
+        data.deliveryCharge is number && data.deliveryCharge >= 0 &&
+        data.discount is number && data.discount >= 0 &&
+        data.total is number && data.total >= 0 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidStoreAddress(data, userId) {
+      return data.keys().hasAll(['ownerId', 'label', 'fullName', 'phone', 'address', 'city', 'pincode', 'isDefault', 'createdAt']) &&
+        data.keys().hasOnly(['ownerId', 'label', 'fullName', 'phone', 'address', 'city', 'pincode', 'isDefault', 'createdAt']) &&
+        data.ownerId == userId &&
+        isValidString(data.label, 1, 60) &&
+        isValidString(data.fullName, 2, 120) &&
+        isValidString(data.phone, 10, 20) &&
+        isValidString(data.address, 5, 400) &&
+        isValidString(data.city, 2, 100) &&
+        isValidString(data.pincode, 6, 6) &&
+        data.isDefault is bool &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidNewsletterSubscriber(data) {
+      return data.keys().hasAll(['email', 'createdAt']) &&
+        data.keys().hasOnly(['email', 'createdAt']) &&
+        isValidString(data.email, 5, 160) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidContactMessage(data) {
+      return data.keys().hasAll(['name', 'email', 'message', 'status', 'createdAt']) &&
+        data.keys().hasOnly(['name', 'email', 'phone', 'subject', 'message', 'status', 'createdAt']) &&
+        isValidString(data.name, 2, 100) &&
+        isValidString(data.email, 5, 160) &&
+        isValidOptionalString(data, 'phone', 20) &&
+        isValidOptionalString(data, 'subject', 140) &&
+        isValidString(data.message, 5, 2000) &&
+        data.status in ['new', 'replied'] &&
+        data.createdAt is timestamp;
+    }
+
     // --- Collection Rules ---
 
     // Trusted Admin Markers (read own marker or admin; client writes strictly denied)
@@ -281,6 +364,26 @@ service cloud.firestore {
             )
           );
         allow delete: if isValidId(userId) && isValidId(notificationId) && (isOwner(userId) || isAdmin());
+      }
+
+      // GrovaMart Saved Delivery Addresses Subcollection (strictly owner or admin)
+      match /addresses/{addressId} {
+        allow get: if isValidId(userId) && isValidId(addressId) && (isOwner(userId) || isAdmin());
+        allow list: if isOwner(userId) || isAdmin();
+        allow create: if isValidId(userId) &&
+          isValidId(addressId) &&
+          isVerifiedUser() &&
+          isOwner(userId) &&
+          isValidStoreAddress(incoming(), userId) &&
+          incoming().createdAt == request.time;
+        allow update: if isValidId(userId) &&
+          isValidId(addressId) &&
+          isVerifiedUser() &&
+          isOwner(userId) &&
+          isValidStoreAddress(incoming(), userId) &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['label', 'fullName', 'phone', 'address', 'city', 'pincode', 'isDefault']);
+        allow delete: if isValidId(userId) && isValidId(addressId) && (isOwner(userId) || isAdmin());
       }
     }
 
@@ -483,6 +586,100 @@ service cloud.firestore {
         allow update: if false;
         allow delete: if isValidId(conversationId) && isValidId(messageId) && isAdmin();
       }
+    }
+
+    // --- GrovaMart Store Collections ---
+
+    // Storefront Categories (public read, admin write)
+    match /storeCategories/{categoryId} {
+      allow get: if isValidId(categoryId);
+      allow list: if true;
+      allow create: if isValidId(categoryId) &&
+        isAdmin() &&
+        isValidStoreCategory(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update: if isValidId(categoryId) &&
+        isAdmin() &&
+        isValidStoreCategory(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'slug', 'description']);
+      allow delete: if isValidId(categoryId) && isAdmin();
+    }
+
+    // Storefront Products (active public read, admin full write)
+    match /storeProducts/{productId} {
+      allow get: if isValidId(productId) && (existing().isActive == true || isAdmin());
+      allow list: if existing().isActive == true || isAdmin();
+      allow create: if isValidId(productId) &&
+        isAdmin() &&
+        isValidStoreProduct(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(productId) &&
+        isAdmin() &&
+        isValidStoreProduct(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['sku', 'name', 'slug', 'category', 'description', 'price', 'stock', 'imageUrl', 'isFeatured', 'isBestSeller', 'isActive', 'updatedAt']);
+      allow delete: if isValidId(productId) && isAdmin();
+    }
+
+    // Customer Orders (PII strictly owner or admin)
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(orderId) &&
+        isVerifiedUser() &&
+        isValidStoreOrder(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().status == 'Order Placed' &&
+        incoming().paymentStatus in ['cod_pending', 'awaiting_verification'] &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(orderId) &&
+        isVerifiedUser() &&
+        isValidStoreOrder(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().orderNumber == existing().orderNumber &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            existing().ownerId == request.auth.uid &&
+            existing().status == 'Order Placed' &&
+            incoming().status == 'Cancelled' &&
+            incoming().paymentStatus == 'cancelled' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paymentStatus', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(orderId) && isAdmin();
+    }
+
+    // Newsletter Subscribers (admin-only reads to protect emails)
+    match /newsletterSubscribers/{subscriberId} {
+      allow get: if isValidId(subscriberId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(subscriberId) &&
+        isValidNewsletterSubscriber(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(subscriberId) && isAdmin();
+    }
+
+    // Customer Contact Messages (admin-only reads)
+    match /contactMessages/{messageId} {
+      allow get: if isValidId(messageId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(messageId) &&
+        isValidContactMessage(incoming()) &&
+        incoming().status == 'new' &&
+        incoming().createdAt == request.time;
+      allow update: if isValidId(messageId) &&
+        isAdmin() &&
+        isValidContactMessage(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isValidId(messageId) && isAdmin();
     }
   }
 }

@@ -1,6 +1,11 @@
 import fs from "fs";
 import path from "path";
 import bcrypt from "bcryptjs";
+import {
+  INITIAL_STORE_CATEGORIES,
+  INITIAL_STORE_PRODUCTS,
+  OrderStatus,
+} from "./data/grovaSeed";
 
 export interface UserRow {
   id: number;
@@ -108,6 +113,101 @@ export interface FavoriteRow {
   created_at: string;
 }
 
+// --- GrovaMart Store Rows ---
+export interface StoreCategoryRow {
+  id: number;
+  name: string;
+  slug: string;
+  description: string;
+  image_key: string;
+}
+
+export interface StoreProductRow {
+  id: number;
+  sku: string;
+  name: string;
+  slug: string;
+  category: string;
+  description: string;
+  price: number;
+  stock: number;
+  image_key: string;
+  image_url?: string;
+  is_featured: number;
+  is_best_seller: number;
+  is_active: number;
+  highlights: string[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface StoreOrderItemRow {
+  productId: number;
+  sku: string;
+  name: string;
+  category: string;
+  price: number;
+  quantity: number;
+  lineTotal: number;
+  imageKey: string;
+  imageUrl?: string;
+}
+
+export interface StoreOrderRow {
+  id: number;
+  order_number: string;
+  user_id: number | null;
+  customer_name: string;
+  customer_email?: string;
+  phone: string;
+  address: string;
+  city: string;
+  pincode: string;
+  payment_method: "COD" | "UPI";
+  payment_status: "cod_pending" | "awaiting_verification" | "paid" | "cancelled";
+  status: OrderStatus;
+  items: StoreOrderItemRow[];
+  subtotal: number;
+  delivery_charge: number;
+  discount: number;
+  total: number;
+  coupon_code?: string;
+  notes?: string;
+  status_history: Array<{ status: OrderStatus; timestamp: string; note: string }>;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface StoreAddressRow {
+  id: number;
+  user_id: number;
+  label: string;
+  full_name: string;
+  phone: string;
+  address: string;
+  city: string;
+  pincode: string;
+  is_default: number;
+  created_at: string;
+}
+
+export interface StoreNewsletterRow {
+  id: number;
+  email: string;
+  created_at: string;
+}
+
+export interface StoreContactMessageRow {
+  id: number;
+  name: string;
+  email: string;
+  phone: string;
+  subject: string;
+  message: string;
+  status: "new" | "replied";
+  created_at: string;
+}
+
 export interface DatabaseState {
   users: UserRow[];
   products: ProductRow[];
@@ -118,6 +218,12 @@ export interface DatabaseState {
   messages: MessageRow[];
   notifications: NotificationRow[];
   favorites: FavoriteRow[];
+  store_categories: StoreCategoryRow[];
+  store_products: StoreProductRow[];
+  store_orders: StoreOrderRow[];
+  store_addresses: StoreAddressRow[];
+  store_newsletter: StoreNewsletterRow[];
+  store_messages: StoreContactMessageRow[];
   nextIds: {
     users: number;
     products: number;
@@ -127,6 +233,12 @@ export interface DatabaseState {
     conversations: number;
     messages: number;
     notifications: number;
+    store_categories: number;
+    store_products: number;
+    store_orders: number;
+    store_addresses: number;
+    store_newsletter: number;
+    store_messages: number;
   };
 }
 
@@ -144,6 +256,12 @@ class StudoKartDB {
     messages: [],
     notifications: [],
     favorites: [],
+    store_categories: [],
+    store_products: [],
+    store_orders: [],
+    store_addresses: [],
+    store_newsletter: [],
+    store_messages: [],
     nextIds: {
       users: 1,
       products: 1,
@@ -153,6 +271,12 @@ class StudoKartDB {
       conversations: 1,
       messages: 1,
       notifications: 1,
+      store_categories: 1,
+      store_products: 1,
+      store_orders: 1001,
+      store_addresses: 1,
+      store_newsletter: 1,
+      store_messages: 1,
     },
   };
 
@@ -271,6 +395,10 @@ class StudoKartDB {
               }
             }
           });
+        }
+
+        if (this.ensureGrovaMartSeeded()) {
+          modified = true;
         }
 
         if (modified) {
@@ -503,6 +631,97 @@ class StudoKartDB {
 
     this.data.notifications = [];
     this.data.nextIds.notifications = 1;
+
+    this.ensureGrovaMartSeeded();
+  }
+
+  public ensureGrovaMartSeeded(): boolean {
+    let changed = false;
+    const now = new Date().toISOString();
+
+    if (!this.data.nextIds) {
+      this.data.nextIds = {
+        users: this.data.users.length + 1,
+        products: 1,
+        purchase_requests: 1,
+        reviews: 1,
+        reports: 1,
+        conversations: 1,
+        messages: 1,
+        notifications: 1,
+        store_categories: 1,
+        store_products: 1,
+        store_orders: 1001,
+        store_addresses: 1,
+        store_newsletter: 1,
+        store_messages: 1,
+      };
+      changed = true;
+    }
+
+    if (!Array.isArray(this.data.store_categories) || this.data.store_categories.length === 0) {
+      this.data.store_categories = INITIAL_STORE_CATEGORIES.map((c) => ({
+        id: c.id,
+        name: c.name,
+        slug: c.slug,
+        description: c.description,
+        image_key: c.imageKey,
+      }));
+      this.data.nextIds.store_categories = INITIAL_STORE_CATEGORIES.length + 1;
+      changed = true;
+    }
+
+    if (!Array.isArray(this.data.store_products) || this.data.store_products.length === 0) {
+      this.data.store_products = INITIAL_STORE_PRODUCTS.map((p) => ({
+        id: p.id,
+        sku: p.sku,
+        name: p.name,
+        slug: p.slug,
+        category: p.category,
+        description: p.description,
+        price: p.price,
+        stock: p.stock,
+        image_key: p.imageKey,
+        is_featured: p.isFeatured ? 1 : 0,
+        is_best_seller: p.isBestSeller ? 1 : 0,
+        is_active: 1,
+        highlights: p.highlights,
+        created_at: now,
+        updated_at: now,
+      }));
+      this.data.nextIds.store_products = INITIAL_STORE_PRODUCTS.length + 1;
+      changed = true;
+    }
+
+    if (!Array.isArray(this.data.store_orders)) {
+      this.data.store_orders = [];
+      this.data.nextIds.store_orders = 1001;
+      changed = true;
+    } else if (!this.data.nextIds.store_orders || this.data.nextIds.store_orders < 1001) {
+      const maxId = this.data.store_orders.reduce((m, o) => Math.max(m, o.id || 0), 1000);
+      this.data.nextIds.store_orders = maxId + 1;
+      changed = true;
+    }
+
+    if (!Array.isArray(this.data.store_addresses)) {
+      this.data.store_addresses = [];
+      this.data.nextIds.store_addresses = 1;
+      changed = true;
+    }
+
+    if (!Array.isArray(this.data.store_newsletter)) {
+      this.data.store_newsletter = [];
+      this.data.nextIds.store_newsletter = 1;
+      changed = true;
+    }
+
+    if (!Array.isArray(this.data.store_messages)) {
+      this.data.store_messages = [];
+      this.data.nextIds.store_messages = 1;
+      changed = true;
+    }
+
+    return changed;
   }
 
   // Recalculates real seller rating from reviews
