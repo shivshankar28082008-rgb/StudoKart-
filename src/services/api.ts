@@ -1,10 +1,17 @@
 import { handleDemoApiRequest, getActiveDemoUser } from "./demoStore";
+import {
+  handleGrovaStaticRequest,
+  isStaticStoreEligiblePath,
+} from "./grovaStaticStore";
 
 const API_BASE = "/api";
 
 // Keep backend session JWT strictly in JS memory rather than localStorage.
 // Persistent sessions are managed securely by Firebase Authentication.
 let sessionToken: string | null = null;
+// Once we detect that this origin is serving static HTML instead of Express API,
+// avoid spamming repeated 404 fetches on subsequent storefront requests.
+let staticHostDetected = false;
 
 export function getToken(): string | null {
   return sessionToken;
@@ -48,10 +55,25 @@ export async function apiRequest<T = any>(
     isFormData?: boolean;
   } = {}
 ): Promise<T> {
+  // Fast-path when static hosting (e.g., GitHub Pages) has already been detected
+  if (staticHostDetected) {
+    if (isStaticStoreEligiblePath(path)) {
+      return handleGrovaStaticRequest<T>(path, options);
+    }
+    if (shouldFallbackToDemoStore(path)) {
+      return handleDemoApiRequest<T>(path, options);
+    }
+  }
+
   // When user is signed into a static-host demo/Firebase fallback session (no backend JWT),
-  // route marketplace actions directly to the local demo store so there are zero network errors.
-  if (!sessionToken && getActiveDemoUser() && shouldFallbackToDemoStore(path)) {
-    return handleDemoApiRequest<T>(path, options);
+  // route marketplace actions directly to the local browser store so there are zero network errors.
+  if (!sessionToken && getActiveDemoUser()) {
+    if (isStaticStoreEligiblePath(path)) {
+      return handleGrovaStaticRequest<T>(path, options);
+    }
+    if (shouldFallbackToDemoStore(path)) {
+      return handleDemoApiRequest<T>(path, options);
+    }
   }
 
   const headers: Record<string, string> = {};
@@ -77,6 +99,10 @@ export async function apiRequest<T = any>(
         : undefined,
     });
   } catch (networkErr) {
+    if (isStaticStoreEligiblePath(path)) {
+      staticHostDetected = true;
+      return handleGrovaStaticRequest<T>(path, options);
+    }
     if (shouldFallbackToDemoStore(path)) {
       return handleDemoApiRequest<T>(path, options);
     }
@@ -86,14 +112,21 @@ export async function apiRequest<T = any>(
   const contentType = (response.headers.get("content-type") || "").toLowerCase();
   const text = await response.text();
 
-  // Detect static host SPA rewrite (Vercel / GitHub Pages returning index.html for /api/*)
+  // Detect static host SPA rewrite / 404 HTML page (GitHub Pages / Vercel returning index.html or 404.html for /api/*)
   const looksLikeHtml =
     contentType.includes("text/html") ||
     text.trimStart().toLowerCase().startsWith("<!doctype html") ||
     text.trimStart().toLowerCase().startsWith("<html");
 
-  if (looksLikeHtml && shouldFallbackToDemoStore(path)) {
-    return handleDemoApiRequest<T>(path, options);
+  if (looksLikeHtml) {
+    if (isStaticStoreEligiblePath(path)) {
+      staticHostDetected = true;
+      return handleGrovaStaticRequest<T>(path, options);
+    }
+    if (shouldFallbackToDemoStore(path)) {
+      staticHostDetected = true;
+      return handleDemoApiRequest<T>(path, options);
+    }
   }
 
   let data: any = null;
@@ -109,10 +142,16 @@ export async function apiRequest<T = any>(
   if (
     !response.ok &&
     !data?.error &&
-    [404, 405, 501, 502, 503].includes(response.status) &&
-    shouldFallbackToDemoStore(path)
+    [404, 405, 501, 502, 503].includes(response.status)
   ) {
-    return handleDemoApiRequest<T>(path, options);
+    if (isStaticStoreEligiblePath(path)) {
+      staticHostDetected = true;
+      return handleGrovaStaticRequest<T>(path, options);
+    }
+    if (shouldFallbackToDemoStore(path)) {
+      staticHostDetected = true;
+      return handleDemoApiRequest<T>(path, options);
+    }
   }
 
   if (!response.ok) {

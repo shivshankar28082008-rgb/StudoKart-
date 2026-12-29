@@ -39,8 +39,12 @@ jobs:
 
       - name: Build
         env:
-          VITE_BASE_PATH: /StudoKart-/
-        run: npm run build
+          VITE_BASE_PATH: ./
+        run: |
+          npm run build
+          rm -f dist/CNAME
+          touch dist/.nojekyll
+          cp dist/index.html dist/404.html
 
       - name: Setup Pages
         uses: actions/configure-pages@v5

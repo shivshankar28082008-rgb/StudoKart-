@@ -4,10 +4,11 @@ import path from 'path';
 import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
-  // Use root '/' for Vercel / custom domains / local builds, and '/StudoKart-/' for GitHub Pages.
+  // Use '/' for custom domains / Hostinger / Vercel / local builds.
+  // Use relative './' on GitHub Actions so assets work at any repo subpath or custom domain.
   const base =
     process.env.VITE_BASE_PATH ||
-    (process.env.VERCEL ? '/' : process.env.GITHUB_ACTIONS ? '/StudoKart-/' : '/');
+    (process.env.VERCEL ? '/' : process.env.GITHUB_ACTIONS ? './' : '/');
 
   return {
     base,
